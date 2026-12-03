@@ -44,14 +44,14 @@ v2.0: I integrated my bot with Atcoder! (another evening wasted)
 
 New features:
 
-/atcoder_train_getproblem: Get an atcoder problem
+/atcoder_train_getproblem: Get an Atcoder problem
 
 Edited features:
 /current_problem: Now you could see your current problem, even with Atcoder!
 
-/train_giveup: Nothing changed, you could use it even with Atcoder problem
+/train_giveup: Nothing changed, you could use it even with Atcoder problems
 
-/train_complete: Because of technical issue (or because I'm just noob at this), I cannot get access to Atcoder API, so I did something pretty weird: If you solved that problem, just call train_complete, we will trust you, and we won't give you that problem again
+/train_complete: Because of some technical issues (or because I'm just a noob at this), I cannot get access to Atcoder API, so I did something pretty weird: If you solved that problem, just call train_complete, we will trust you, and we won't give you that problem again
 
 /backup: Now I also back up atcoder solved problems list for each user
 
@@ -62,3 +62,8 @@ v2.1: Just organize backup data neatly inside a subfolder
 v2.2: Fixed some important security issues (that existed and noted from v1.0)
 
 v2.3: Bug fixed
+
+Todo list:
+
+- Integrate with database
+- Bug fix: If a user tries to verify a non-existent handle, it will have an error handling it (maybe, I haven't tested that yet)
