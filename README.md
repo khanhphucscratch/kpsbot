@@ -23,39 +23,39 @@ Sus thing:
 
 Basic features
 
-/hello (name): The bot will say "Hello (name)"
+- /hello (name): The bot will say "Hello (name)"
 
-/add_handle (handle): Connect that handle to your username. The bot will ask you to do something, and after you are done, use /verify_handle to complete
+- /add_handle (handle): Connect that handle to your username. The bot will ask you to do something, and after you are done, use /verify_handle to complete
 
-/verify_handle: Look above
+- /verify_handle: Look above
 
-/show_handle_list: show all handles that are associated to you
+- /show_handle_list: show all handles that are associated to you
 
-/train_getproblem (min_rating) (max_rating) (hide_rating) (minimum_id): random a problem rated in [min_rating, max_rating]. The rating won't be shown to you if hide_rating = True. minimum_id is for you if you want to random newer problems only (minimum_id = 1500 mean problems like 1499A will be discarded)
+- /train_getproblem (min_rating) (max_rating) (hide_rating) (minimum_id): random a problem rated in [min_rating, max_rating]. The rating won't be shown to you if hide_rating = True. minimum_id is for you if you want to random newer problems only (minimum_id = 1500 mean problems like 1499A will be discarded)
 
-/train_giveup: give up your current problem
+- /train_giveup: give up your current problem
 
-/train_complete: After you got Accepted, use this, it will verify for you
+- /train_complete: After you got Accepted, use this, it will verify for you
 
-/current_problem: Get the problem that you are currently solving
+- /current_problem: Get the problem that you are currently solving
 
 
 v2.0: I integrated my bot with Atcoder! (another evening wasted)
 
 New features:
 
-/atcoder_train_getproblem: Get an Atcoder problem
+- /atcoder_train_getproblem: Get an Atcoder problem
 
 Edited features:
-/current_problem: Now you could see your current problem, even with Atcoder!
+- /current_problem: Now you could see your current problem, even with Atcoder!
 
-/train_giveup: Nothing changed, you could use it even with Atcoder problems
+- /train_giveup: Nothing changed, you could use it even with Atcoder problems
 
-/train_complete: Because of some technical issues (or because I'm just a noob at this), I cannot get access to Atcoder API, so I did something pretty weird: If you solved that problem, just call train_complete, we will trust you, and we won't give you that problem again
+- /train_complete: Because of some technical issues (or because I'm just a noob at this), I cannot get access to Atcoder API, so I did something pretty weird: If you solved that problem, just call train_complete, we will trust you, and we won't give you that problem again
 
-/backup: Now I also back up atcoder solved problems list for each user
+- /backup: Now I also back up atcoder solved problems list for each user
 
-/load_backup: Will load the backup automatically, I updated this to deal with new /backup features
+- /load_backup: Will load the backup automatically, I updated this to deal with new /backup features
 
 v2.1: Just organize backup data neatly inside a subfolder
 
