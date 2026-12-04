@@ -64,6 +64,6 @@ v2.2: Fixed some important security issues (that existed and noted from v1.0)
 v2.3: Bug fixed
 
 Todo list:
-
+- Fix atcoder problem id parsing bug: it have an error with tenka1_2014_qualB_d
 - Integrate with database
 - Bug fix: If a user tries to verify a non-existent handle, it will have an error handling it (maybe, I haven't tested that yet)
