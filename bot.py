@@ -357,7 +357,7 @@ async def start_crawling(interaction: discord.Interaction, num_problem: int):
                         if result == -1:
                             break
                         await interaction.edit_original_response(content=f"Crawled {iter+1}/{num_problem} problems, just crawled problem id {result}")
-                        await asyncio.sleep(6)
+                        await asyncio.sleep(7)
                 await interaction.followup.send("Crawled done / interrupted!")
     except Exception as e:
         await interaction.followup.send(
