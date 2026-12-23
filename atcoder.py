@@ -40,11 +40,11 @@ async def fetch_all_problems():
 
     cached_problems.clear()
     def extract_contest_id(name):
-        p = len(name)-1
-        while p >= 0 and name[p] != '_': #Haven't fully tested this part
-            p -= 1
+        p = 0
+        while p < len(name) and name[p] != '_':
+            p += 1
 
-        assert p >= 0, "Wtf is this problemId"
+        assert p < len(name), "Wtf is this problemId"
         p2 = p - 1
         while p2 > 0 and name[p2] >= '0' and name[p2] <= '9':
             p2 -= 1
