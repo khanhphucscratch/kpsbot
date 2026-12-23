@@ -159,7 +159,7 @@ class Problem:
     name = "train_getproblem",
     description="Recommend a problem"
 )
-async def train_getproblem(interaction: discord.Interaction, min_rating: int, max_rating: int, hide_rating: bool, minimum_id: int = 0):
+async def train_getproblem(interaction: discord.Interaction, min_rating: int, max_rating: int, hide_rating: bool = False, minimum_id: int = 0):
     await interaction.response.defer()
     user_id = interaction.user.id
     user = interaction.user
@@ -199,8 +199,8 @@ async def train_giveup(interaction: discord.Interaction):
     await interaction.followup.send(msg)
     return
 
-#This is modified to work with Atcoder problem
-atcoder_solved_problem = {}
+#This is modified to work with Atcoder problems and QOJ problems
+oj_solved_problem = {}
 @bot.tree.command(
     name = "train_completed",
     description="Completed your current problem"
@@ -228,9 +228,9 @@ async def train_completed(interaction: discord.Interaction):
         return
     else:
         problem = current_training_status[user_id].problem
-        if atcoder_solved_problem.get(user_id) is None:
-            atcoder_solved_problem[user_id] = []
-        atcoder_solved_problem[user_id].append(problem.problemId)
+        if oj_solved_problem.get(user_id) is None:
+            oj_solved_problem[user_id] = []
+        oj_solved_problem[user_id].append(problem.signature())
         msg = f"{user} got Accepted on problem: {str(problem)} \nrating: {problem.rating}"
         current_training_status[user_id] = None
         await interaction.followup.send(msg)
@@ -263,7 +263,7 @@ import re
     name="atcoder_train_getproblem",
     description="Recommend an Atcoder problem"
 )
-async def atcoder_train_getproblem(interaction: discord.Interaction, min_rating: int, max_rating: int, hide_rating: bool, exclude: str = "smth"):
+async def atcoder_train_getproblem(interaction: discord.Interaction, min_rating: int, max_rating: int, hide_rating: bool = False, exclude: str = "smth"):
     await interaction.response.defer()
     user_id = interaction.user.id
     user = interaction.user
@@ -273,10 +273,10 @@ async def atcoder_train_getproblem(interaction: discord.Interaction, min_rating:
 
     exclude_type = re.split(r"[,\s]+", exclude)
     print(exclude_type)
-    if atcoder_solved_problem.get(user_id) is None:
-        atcoder_solved_problem[user_id] = []
+    if oj_solved_problem.get(user_id) is None:
+        oj_solved_problem[user_id] = []
 
-    solved_problem = atcoder_solved_problem[user_id]
+    solved_problem = oj_solved_problem[user_id]
     problems = await atcoder.recommend_problems_for_user(min_rating = min_rating, max_rating = max_rating, exclude_type = exclude_type, solved_problem = solved_problem)
     if len(problems) == 0:
         await interaction.followup.send("Found no problem for user " + str(user))
@@ -287,6 +287,85 @@ async def atcoder_train_getproblem(interaction: discord.Interaction, min_rating:
     await interaction.followup.send(f"{str(user)}, found a problem for you! \nProblem link: {chosen_problem.url}, rating = {chosen_problem.rating if hide_rating == False else '?'}")
     return
 
+#__________________________This part is for QOJ_______________________________
+import qojac
+@bot.tree.command(
+    name="qojac_train_getproblem",
+    description="Recommend a QOJAC problem"
+)
+async def qojac_train_getproblem(interaction: discord.Interaction, min_rating: app_commands.Range[int, -1, 10], max_rating: app_commands.Range[int, -1, 10], hide_rating: bool = False):
+    await interaction.response.defer()
+    user_id = interaction.user.id
+    user = interaction.user
+    if current_training_status.get(user_id) is not None:
+        await interaction.followup.send("You are training on a problem. Keep training, or use train_giveup / train_completed")
+        return
+
+    if oj_solved_problem.get(user_id) is None:
+        oj_solved_problem[user_id] = []
+
+    solved_problem = oj_solved_problem[user_id]
+    problems = await qojac.recommend_problems_for_user(min_rating = min_rating, max_rating = max_rating, solved_problem = solved_problem)
+    if len(problems) == 0:
+        await interaction.followup.send("Found no problem for user " + str(user))
+        return
+
+    chosen_problem = problems[0]
+    current_training_status[user_id] = Problem(oj = "qojac", problem = chosen_problem)
+    await interaction.followup.send(f"{str(user)}, found a problem for you! \nProblem link: {chosen_problem.url}, rating = {chosen_problem.rating if hide_rating == False else '?'}")
+    return
+
+#__________________________QOJ problem fetching_____________________________
+import sqlite3, aiohttp
+from contextlib import closing
+is_crawling = False
+@bot.tree.command(
+    name="start_crawling",
+    description="Crawl some QOJ problems (Admin only)"
+)
+async def start_crawling(interaction: discord.Interaction, num_problem: int):
+    global is_crawling
+    try:
+        if not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message(
+                "You don't have permission to use this command!",
+                ephemeral=True
+            )
+            return
+        if is_crawling == True:
+            await interaction.response.send_message(
+                "You are crawling some problems!",
+                ephemeral=True
+            )
+            return
+        #Actually fetching problems
+        is_crawling = True
+        await interaction.response.defer()
+        await interaction.edit_original_response(
+            content="Start crawling problems.."
+        )
+        with closing(sqlite3.connect("qojac.db")) as conn:
+            with conn:
+                cursor = conn.cursor()
+                #Create session
+                headers = {
+                    "User-Agent": "Mozilla/5.0"
+                }
+                async with aiohttp.ClientSession(headers=headers) as session:
+                    for iter in range(num_problem):
+                        result = await qojac.crawl_next_problem(conn, cursor, session)
+                        if result == -1:
+                            break
+                        await interaction.edit_original_response(content=f"Crawled {iter+1}/{num_problem} problems, just crawled problem id {result}")
+                        await asyncio.sleep(6)
+                await interaction.followup.send("Crawled done / interrupted!")
+    except Exception as e:
+        await interaction.followup.send(
+            f"Crawling failed: {e}",
+            ephemeral=True
+        )
+    finally:
+        is_crawling = False
 #__________________________Data backup_______________________________________
 
 import os 
@@ -309,9 +388,9 @@ async def backup(interaction: discord.Interaction):
             f,
             indent=4
         )
-    with open(os.path.join("backup_data", "solved_problem_atcoder.json"), "w") as f:
+    with open(os.path.join("backup_data", "solved_problem_oj.json"), "w") as f:
         json.dump(
-            {user_id: list(problemId) for user_id, problemId in atcoder_solved_problem.items()},
+            {user_id: list(problemId) for user_id, problemId in oj_solved_problem.items()},
             f,
             indent=4
         )
@@ -322,7 +401,7 @@ async def backup(interaction: discord.Interaction):
     description="Load all backup data. Admin only"
 )
 async def load_backup(interaction: discord.Interaction):
-    global codeforces_account, atcoder_solved_problem
+    global codeforces_account, oj_solved_problem
     if not interaction.user.guild_permissions.administrator:
         await interaction.response.send_message(
             "You don't have permission to use this command!",
@@ -335,9 +414,9 @@ async def load_backup(interaction: discord.Interaction):
         int(user_id): set(handles)
         for user_id, handles in raw_data.items()
     }
-    with open(os.path.join("backup_data", "solved_problem_atcoder.json"), "r") as f:
+    with open(os.path.join("backup_data", "solved_problem_oj.json"), "r") as f:
         raw_data = json.load(f)
-    atcoder_solved_problem = {
+    oj_solved_problem = {
         int(user_id): list(problemId)
         for user_id, problemId in raw_data.items()
     }

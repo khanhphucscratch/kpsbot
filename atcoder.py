@@ -8,12 +8,15 @@ class AtcoderProblem:
     rating: int | None = None
 
     @property
+
     def url(self):
         return f"https://atcoder.jp/contests/{self.contestId}/tasks/{self.problemId}"
 
     def __str__(self):
         return f"{self.problemId}"
 
+    def signature(self):
+        return f"Atcoder - {self.problemId}"
 
 import aiohttp
 import asyncio
@@ -37,11 +40,11 @@ async def fetch_all_problems():
 
     cached_problems.clear()
     def extract_contest_id(name):
-        p = 0
-        while p < len(name) and name[p] != '_':
-            p += 1
+        p = len(name)-1
+        while p >= 0 and name[p] != '_': #Haven't fully tested this part
+            p -= 1
 
-        assert p < len(name), "Wtf is this problemId"
+        assert p >= 0, "Wtf is this problemId"
         p2 = p - 1
         while p2 > 0 and name[p2] >= '0' and name[p2] <= '9':
             p2 -= 1
@@ -77,7 +80,7 @@ async def recommend_problems_for_user(min_rating, max_rating, exclude_type, solv
             continue
         if problem.problemType in exclude_type:
             continue
-        if problem.problemId in solved_problem:
+        if problem.signature() in solved_problem:
             continue
         available_problem.append(problem)
     recommended_problems = random.sample(available_problem, k = num_problem)
