@@ -1,4 +1,4 @@
-Dev note (current version: v2.3)
+Dev note (current version: v3.0)
 
 _________________________________________________________________________
 v1.0
