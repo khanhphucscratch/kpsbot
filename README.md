@@ -1,5 +1,6 @@
 Dev note (current version: v2.3)
 
+_________________________________________________________________________
 v1.0
 Basically a bot that I decided to develop in my free time
 
@@ -62,7 +63,16 @@ v2.1: Just organize backup data neatly inside a subfolder
 v2.2: Fixed some important security issues (that existed and noted from v1.0)
 
 v2.3: Bug fixed
+______________________________________________________________________________________________
+v3.0: Now I integrated QOJ (another evening wasted)
+New features:
 
+- /qojac_train_getproblem: Get a QOJAC problem. The problem's difficulty are from 0 to 10. -1 if that problem doesn't have a difficulty
+- /start_crawling: Because qoj don't have a convenient api, and is protected by Cloudflare, I decided to crawl from relia.uk (a lone of qoj.ac without Cloudflare) instead! The crawling process will take several days if run continuously, so I decided to do it from time to time
+
+All other related features are updated!
+
+_____________________________________________________________________________________________
 Todo list:
 - Fix atcoder problem id parsing bug: it have an error with tenka1_2014_qualB_d
 - Integrate with database
