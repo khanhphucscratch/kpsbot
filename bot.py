@@ -323,7 +323,7 @@ is_crawling = False
     name="start_crawling",
     description="Crawl some QOJ problems (Admin only)"
 )
-async def start_crawling(interaction: discord.Interaction, num_problem: int):
+async def start_crawling(interaction: discord.Interaction, max_id: int):
     global is_crawling
     try:
         if not interaction.user.guild_permissions.administrator:
@@ -352,7 +352,7 @@ async def start_crawling(interaction: discord.Interaction, num_problem: int):
                     "User-Agent": "Mozilla/5.0"
                 }
                 iter = 0
-                while iter < num_problem:
+                while True:
                     async with aiohttp.ClientSession(headers=headers) as session:
                         result = await qojac.crawl_next_problem(conn, cursor, session)
                         if result <= -1:
@@ -363,10 +363,12 @@ async def start_crawling(interaction: discord.Interaction, num_problem: int):
                             continue
                         conn.commit()
                         await status_message.edit(
-                            content=f"Crawled {iter+1}/{num_problem} problems, "
+                            content=f"Crawled {iter+1} problems, "
                                     f"just crawled problem id {result}"
                         )
-                        #await asyncio.sleep(2)
+                        if result >= max_id:
+                            break
+                        await asyncio.sleep(6)
                         iter += 1
                 await status_message.edit(content="Crawled done / interrupted!")
     except Exception as e:

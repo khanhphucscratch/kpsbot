@@ -37,25 +37,25 @@ async def extract_info(session, problem_id):
 
     url = f"https://relia.uk/problem/{problem_id}"
     proxy = proxy_list[0]
-    proxy_list.append(proxy_list.pop(0))
     print(proxy)
     timeout = aiohttp.ClientTimeout(total=6)
 
     try:
         async with session.get(url, proxy=proxy, timeout=timeout) as response:
             html = await response.text()
-
             if response.status != 200:
                 print("HTTP Error:", response.status)
-
                 if response.status == 404:
+                    proxy_list.pop(0)
                     return None
                 if response.status == 429:
+                    proxy_list.pop(0)
                     return -2
 
                 return problem_id, "Problem doesn't exist", -2
 
     except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+        proxy_list.pop(0)
         print("Request failed:", e)
         return None
 
@@ -130,7 +130,7 @@ async def main():
             await asyncio.sleep(2)
     conn.commit()
     conn.close()
-    
+
 import random
 async def recommend_problems_for_user(min_rating, max_rating, solved_problem = [], num_problem = 1):
     conn = sqlite3.connect("qojac.db")
