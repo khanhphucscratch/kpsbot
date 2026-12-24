@@ -25,17 +25,28 @@ import aiohttp
 import asyncio
 import time
 
+import os
 from bs4 import BeautifulSoup
 async def extract_info(session, problem_id):
     url = f"https://relia.uk/problem/{problem_id}"
 
     async with session.get(url) as response:
+        html = await response.text()
         if response.status != 200:
             print("HTTP Error:", response.status)
-            if response.status == 404 or response.status == 429:
+            print("Headers:", dict(response.headers))
+            print("HTML:", html[:1000])
+            soup = BeautifulSoup(html, "html.parser")
+            print(soup.get_text(" ", strip=True))
+            if response.status == 404:
                 return None
+            if response.status == 429:
+                return -2
             return problem_id, "Problem doesn't exist", -2
-        html = await response.text()
+
+    os.makedirs("qoj_html_files", exist_ok = True)
+    with open(f"qoj_html_files/{problem_id}.html", "w", encoding="utf-8") as f:
+        print(html, file = f)
 
     soup = BeautifulSoup(html, "html.parser")
 
@@ -52,6 +63,12 @@ async def extract_info(session, problem_id):
         difficulty = -1
     return problem_id, name, difficulty
 
+async def testing():
+    headers = {
+        "User-Agent": "Mozilla/5.0"
+    }
+    async with aiohttp.ClientSession(headers=headers) as session:
+        await extract_info(session=session, problem_id=1)
 import sqlite3
 async def crawl_next_problem(conn, cursor, session):
     #Create the table
@@ -72,9 +89,12 @@ async def crawl_next_problem(conn, cursor, session):
     print(id-1, "problems already found in the database")
     print("Crawling more problems")
     result = await extract_info(session, id)
-    if result is None:
+    if result is None or result == -2:
         print("Cannot retrieve more problems")
-        return -1
+        if result is None:
+            return -1
+        else:
+            return -2
     print(id, result)
     cursor.execute("INSERT INTO problems VALUES (?, ?, ?)", result)
     conn.commit()
@@ -124,9 +144,11 @@ async def printall():
     cursor = conn.cursor()
     cursor.execute("""SELECT * FROM problems""")
     problems = cursor.fetchall()
-    with open("test.txt", "w") as f:
+    with open("test.txt", "w", encoding="utf-8") as f:
         for problem in problems:
             print(problem, file = f)
+
+#asyncio.run(testing())
 #asyncio.run(printall())
 #problems = asyncio.run(recommend_problems_for_user(0, 10))
 #for problem in problems:

@@ -341,8 +341,8 @@ async def start_crawling(interaction: discord.Interaction, num_problem: int):
         #Actually fetching problems
         is_crawling = True
         await interaction.response.defer()
-        await interaction.edit_original_response(
-            content="Start crawling problems.."
+        status_message = await interaction.channel.send(
+            "Start crawling problems..."
         )
         with closing(sqlite3.connect("qojac.db")) as conn:
             with conn:
@@ -351,19 +351,32 @@ async def start_crawling(interaction: discord.Interaction, num_problem: int):
                 headers = {
                     "User-Agent": "Mozilla/5.0"
                 }
-                async with aiohttp.ClientSession(headers=headers) as session:
-                    for iter in range(num_problem):
+                for iter in range(num_problem):
+                    async with aiohttp.ClientSession(headers=headers) as session:
                         result = await qojac.crawl_next_problem(conn, cursor, session)
                         if result == -1:
                             break
-                        await interaction.edit_original_response(content=f"Crawled {iter+1}/{num_problem} problems, just crawled problem id {result}")
-                        await asyncio.sleep(36)
-                await interaction.followup.send("Crawled done / interrupted!")
+                        if result == -2:
+                            await status_message.edit(
+                                content=f"Crawled failed temporary, rest for 5 min"
+                            )
+                            await asyncio.sleep(300)
+                            continue
+                        conn.commit()
+                        await status_message.edit(
+                            content=f"Crawled {iter+1}/{num_problem} problems, "
+                                    f"just crawled problem id {result}"
+                        )
+                        await asyncio.sleep(20)
+                await status_message.edit(content="Crawled done / interrupted!")
     except Exception as e:
-        await interaction.followup.send(
-            f"Crawling failed: {e}",
-            ephemeral=True
-        )
+        print(f"Crawling failed: {e}")
+        try:
+            await status_message.edit(
+                content=f"Crawling failed: {e}"
+            )
+        except Exception:
+            print("Could not update Discord status message.")
     finally:
         is_crawling = False
 #__________________________Data backup_______________________________________
