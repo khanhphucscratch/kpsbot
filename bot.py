@@ -351,23 +351,23 @@ async def start_crawling(interaction: discord.Interaction, num_problem: int):
                 headers = {
                     "User-Agent": "Mozilla/5.0"
                 }
-                for iter in range(num_problem):
+                iter = 0
+                while iter < num_problem:
                     async with aiohttp.ClientSession(headers=headers) as session:
                         result = await qojac.crawl_next_problem(conn, cursor, session)
-                        if result == -1:
-                            break
-                        if result == -2:
-                            await status_message.edit(
-                                content=f"Crawled failed temporary, rest for 5 min"
-                            )
-                            await asyncio.sleep(300)
+                        if result <= -1:
+                            #await status_message.edit(
+                            #    content=f"Crawled failed temporary, rest for 5 min"
+                            #)
+                            #await asyncio.sleep(300)
                             continue
                         conn.commit()
                         await status_message.edit(
                             content=f"Crawled {iter+1}/{num_problem} problems, "
                                     f"just crawled problem id {result}"
                         )
-                        await asyncio.sleep(20)
+                        #await asyncio.sleep(2)
+                        iter += 1
                 await status_message.edit(content="Crawled done / interrupted!")
     except Exception as e:
         print(f"Crawling failed: {e}")
