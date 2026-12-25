@@ -86,7 +86,7 @@ async def testing():
     async with aiohttp.ClientSession(headers=headers) as session:
         await extract_info(session=session, problem_id=1)
 import sqlite3
-async def crawl_next_problem(conn, cursor, session):
+async def crawl_next_problem(conn, cursor, session, problem_list):
     #Create the table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS problems (
@@ -104,7 +104,10 @@ async def crawl_next_problem(conn, cursor, session):
     id = (cursor.fetchone()[0] or 0) + 1
     print(id-1, "problems already found in the database")
     print("Crawling more problems")
-    result = await extract_info(session, id)
+    if id in problem_list:
+        result = await extract_info(session, id)
+    else:
+        result = (id, "Problem doesn't exist", -2)
     if result is None or result == -2:
         print("Cannot retrieve more problems")
         if result is None:
@@ -115,6 +118,49 @@ async def crawl_next_problem(conn, cursor, session):
     cursor.execute("INSERT INTO problems VALUES (?, ?, ?)", result)
     conn.commit()
     return id
+
+
+async def fetch_one_page(page_id):
+    #open("problem_list.txt", "w").close()
+    global proxy_list
+    num_problem = 0
+    ok = 0
+    while ok == 0:
+        while len(proxy_list) == 0:
+            #Fetch new proxies
+            proxy_list = await proxy_crawler.fetch_proxy()
+            await asyncio.sleep(1)
+
+        url = f"https://relia.uk/problems?page={page_id}"
+        proxy = proxy_list[0]
+        print(proxy)
+        timeout = aiohttp.ClientTimeout(total=6)
+
+        headers = {
+            "User-Agent": "Mozilla/5.0"
+        }
+        try:
+            async with aiohttp.ClientSession(headers = headers) as session:
+                async with session.get(url, proxy = proxy, timeout = timeout) as response:
+                    html = await response.text()
+        except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+            proxy_list.pop(0)
+            continue
+
+        soup = BeautifulSoup(html, "html.parser")
+        tables = soup.find_all("table")
+        table = tables[0]
+        rows = table.find_all("tr")
+        for row in rows:
+            cells = row.find_all(["td", "th"])
+            val = cells[0].text.strip()
+            if not val or val[0] != '#':
+                continue
+            num_problem += 1
+            with open("problem_list.txt", "a") as f:
+                print(val[1 : len(val)], file = f)
+        ok = 1    
+    return num_problem 
 
 async def main():
     #As a template only

@@ -338,6 +338,9 @@ async def start_crawling(interaction: discord.Interaction, max_id: int):
                 ephemeral=True
             )
             return
+        #Reading problem list
+        with open("problem_list.txt", "r") as f:
+            problem_list = set(int(line.strip()) for line in f)
         #Actually fetching problems
         is_crawling = True
         await interaction.response.defer()
@@ -354,7 +357,7 @@ async def start_crawling(interaction: discord.Interaction, max_id: int):
                 iter = 0
                 while True:
                     async with aiohttp.ClientSession(headers=headers) as session:
-                        result = await qojac.crawl_next_problem(conn, cursor, session)
+                        result = await qojac.crawl_next_problem(conn, cursor, session, problem_list)
                         if result <= -1:
                             #await status_message.edit(
                             #    content=f"Crawled failed temporary, rest for 5 min"
@@ -371,6 +374,53 @@ async def start_crawling(interaction: discord.Interaction, max_id: int):
                         await asyncio.sleep(6)
                         iter += 1
                 await status_message.edit(content="Crawled done / interrupted!")
+    except Exception as e:
+        print(f"Crawling failed: {e}")
+        try:
+            await status_message.edit(
+                content=f"Crawling failed: {e}"
+            )
+        except Exception:
+            print("Could not update Discord status message.")
+    finally:
+        is_crawling = False
+
+@bot.tree.command(
+    name="fetch_problem_list",
+    description="Fetch problem list"
+)
+async def fetch_problem_list(interaction: discord.Interaction, last_page: int):
+    global is_crawling
+    try:
+        if not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message(
+                "You don't have permission to use this command!",
+                ephemeral=True
+            )
+            return
+        if is_crawling == True:
+            await interaction.response.send_message(
+                "You are crawling something!",
+                ephemeral=True
+            )
+            return
+        #Actually fetching problem list
+        is_crawling = True
+        await interaction.response.defer()
+        status_message = await interaction.channel.send(
+            "Start crawling problem list..."
+        )
+        num_problem = 0
+        open("problem_list.txt", "w").close()
+        for id in range(1, last_page + 1):
+            num_problem += await qojac.fetch_one_page(id)
+            await status_message.edit(
+                content=f"Fetched {id}/{last_page}, pages, "
+                        f"with a total of {num_problem} problems"
+            )
+        await status_message.edit(content="List crawling done / interrupted!")
+
+        
     except Exception as e:
         print(f"Crawling failed: {e}")
         try:
