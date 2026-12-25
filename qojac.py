@@ -149,6 +149,9 @@ async def fetch_one_page(page_id):
 
         soup = BeautifulSoup(html, "html.parser")
         tables = soup.find_all("table")
+        if len(tables) == 0:
+            proxy_list.pop(0)
+            continue
         table = tables[0]
         rows = table.find_all("tr")
         for row in rows:
@@ -161,6 +164,10 @@ async def fetch_one_page(page_id):
                 print(val[1 : len(val)], file = f)
         ok = 1    
     return num_problem 
+
+#open("problem_list.txt", "w").close()
+#result = asyncio.run(fetch_one_page(31))
+#print(result)
 
 async def main():
     #As a template only

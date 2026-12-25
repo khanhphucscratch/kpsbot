@@ -16,6 +16,8 @@ async def fetch_proxy():
     #Find proxy
     soup = BeautifulSoup(html, "html.parser")
     tables = soup.find_all("table")
+    if len(tables) == 0:
+        return []
     table = tables[0]
     rows = table.find_all("tr")
     proxies = []

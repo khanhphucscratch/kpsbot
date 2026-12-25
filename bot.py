@@ -341,9 +341,12 @@ async def start_crawling(interaction: discord.Interaction, max_id: int):
         #Reading problem list
         with open("problem_list.txt", "r") as f:
             problem_list = set(int(line.strip()) for line in f)
+
+
         #Actually fetching problems
         is_crawling = True
         await interaction.response.defer()
+        await interaction.followup.send("Received command")
         status_message = await interaction.channel.send(
             "Start crawling problems..."
         )
@@ -389,7 +392,7 @@ async def start_crawling(interaction: discord.Interaction, max_id: int):
     name="fetch_problem_list",
     description="Fetch problem list"
 )
-async def fetch_problem_list(interaction: discord.Interaction, last_page: int):
+async def fetch_problem_list(interaction: discord.Interaction, first_page: int, last_page: int):
     global is_crawling
     try:
         if not interaction.user.guild_permissions.administrator:
@@ -407,12 +410,13 @@ async def fetch_problem_list(interaction: discord.Interaction, last_page: int):
         #Actually fetching problem list
         is_crawling = True
         await interaction.response.defer()
+        await interaction.followup.send("Received command")
         status_message = await interaction.channel.send(
             "Start crawling problem list..."
         )
         num_problem = 0
         open("problem_list.txt", "w").close()
-        for id in range(1, last_page + 1):
+        for id in range(first_page, last_page + 1):
             num_problem += await qojac.fetch_one_page(id)
             await status_message.edit(
                 content=f"Fetched {id}/{last_page}, pages, "
