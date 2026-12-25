@@ -31,9 +31,10 @@ proxy_list = []
 
 async def extract_info(session, problem_id):
     global proxy_list
-    if len(proxy_list) == 0:
+    while len(proxy_list) == 0:
         #Fetch new proxies
         proxy_list = await proxy_crawler.fetch_proxy()
+        await asyncio.sleep(1)
 
     url = f"https://relia.uk/problem/{problem_id}"
     proxy = proxy_list[0]
