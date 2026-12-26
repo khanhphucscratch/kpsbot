@@ -1,5 +1,8 @@
 # KPSBot
 
+Made with ❤️ by khanhphucscratch
+First created: 13/11/2026
+
 A Discord bot designed to help users practice competitive programming by randomly selecting problems from various online judges.
 
 **Current version: v4.0**
