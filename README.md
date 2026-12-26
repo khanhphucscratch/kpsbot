@@ -1,85 +1,302 @@
-Dev note (current version: v4.0)
+# KPSBot
 
-_________________________________________________________________________
-v1.0
-Basically a bot that I decided to develop in my free time
+A Discord bot designed to help users practice competitive programming by randomly selecting problems from various online judges.
 
-It's made just for randomize Codeforces problem
+**Current version: v4.0**
 
-New features (that I haven't seen in any other bot):
- - can include many Codeforces handle for each users (useful for someone with many alt accounts like me hehe)
- - You could hide current problem rating (I do need this feature a lot)
- - You could say Hello to anyone! (I coded that just to test if my bot can connect with Discord properly, because I'm new to this. But I decided to keep that anyway)
-Sus thing:
- - I made this in a single morning, with no background knowledge, so I didn't have time to
- learn fancy thing such as sqlite. So if I refresh my bot, all the data will be lost immediately
+KPSBot started as a small personal project: a simple Codeforces problem randomizer. Over time, it grew to support multiple online judges, multiple handles per user, automatic submission verification, problem crawling, and persistent storage using SQLite.
 
- I combat this partially with /backup and /load_backup, two admin-only comment that will 
- backup handle lists for all users. Everything else (training progress, etc) is loss (I mean, I could backup that too, but I'm too lazy to implement that hehe)
- - This bot has a security flaw: If a user verify a handle, but then cannot verify that handle, and they don't comment /verify again, that handle will be lost (no one could 
- register for that handle again). This is because I restricted a handle to be registered
- by only 1 user at a time (because of security issue). I could fix this, but I'm too lazy 
- to fix it hehe. I will only use this bot in my personal server (which has like 2 or 3 people anyway)
- - It's currently relying on API calls to Codeforces, which is restricted at 1 call for every 2 seconds. I need 1 API call to load all problems, and 1 API call for each handle to load all submissions. I cached all problems, and only reset it for every 30 minutes, so we could discard the first API call. But it still mean 6 seconds if you have 3 handles, and 8 seconds if you are unlucky and my bot need to fetch new problem. Added a few seconds of processing, and my bot is painfully slow. But yeah, I don't care, I'm too lazy to implement everything
+Originally developed just for fun. Somehow, it became a much bigger project than expected. 
 
-Basic features
+---
 
-- /hello (name): The bot will say "Hello (name)"
+## Features
 
-- /add_handle (handle): Connect that handle to your username. The bot will ask you to do something, and after you are done, use /verify_handle to complete
+### Multi-account support
 
-- /verify_handle: Look above
+- Register multiple handles for a single Discord user.
+- Supports multiple accounts on the same online judge.
+- Handle verification to ensure users actually own their accounts.
+- Prevents the same handle from being registered by multiple users simultaneously.
 
-- /show_handle_list: show all handles that are associated to you
+This is particularly useful for people with multiple competitive programming accounts (like me hehe).
 
-- /train_getproblem (min_rating) (max_rating) (hide_rating) (minimum_id): random a problem rated in [min_rating, max_rating]. The rating won't be shown to you if hide_rating = True. minimum_id is for you if you want to random newer problems only (minimum_id = 1500 mean problems like 1499A will be discarded)
+### Multiple online judges
 
-- /train_giveup: give up your current problem
+KPSBot currently supports:
 
-- /train_complete: After you got Accepted, use this, it will verify for you
+- **Codeforces:** Random problem selection, submission verification, and rating-based filtering.
+- **AtCoder:** Random problem selection and training progress tracking.
+- **QOJ:** Problem selection using a locally crawled problem database.
 
-- /current_problem: Get the problem that you are currently solving
+### Training features
 
+- Randomly select problems within a specified rating range.
+- Hide problem ratings to avoid influencing your expectations.
+- Filter problems using a minimum problem ID.
+- Keep track of your current training problem.
+- Give up on a problem when necessary.
+- Verify whether a problem has been solved.
 
-v2.0: I integrated my bot with Atcoder! (another evening wasted)
+### Persistent storage
 
-New features:
+Starting from v4.0, KPSBot uses SQLite3 to store data.
 
-- /atcoder_train_getproblem: Get an Atcoder problem
+Your training progress and registered accounts now survive bot restarts!
 
-Edited features:
-- /current_problem: Now you could see your current problem, even with Atcoder!
+### Backup and recovery
 
-- /train_giveup: Nothing changed, you could use it even with Atcoder problems
+- `/backup`: Back up user data.
+- `/load_backup`: Restore data from a backup.
+- Backup restoration is additive: existing database entries that are absent from the backup won't be deleted.
+- Supports the old backup format for backward compatibility.
 
-- /train_complete: Because of some technical issues (or because I'm just a noob at this), I cannot get access to Atcoder API, so I did something pretty weird: If you solved that problem, just call train_complete, we will trust you, and we won't give you that problem again
+---
 
-- /backup: Now I also back up atcoder solved problems list for each user
+## Commands
 
-- /load_backup: Will load the backup automatically, I updated this to deal with new /backup features
+### General
 
-v2.1: Just organize backup data neatly inside a subfolder
+| Command | Description |
+|---|---|
+| `/hello name` | Say hello to someone! |
 
-v2.2: Fixed some important security issues (that existed and noted from v1.0)
+### Account management
 
-v2.3: Bug fixed
-______________________________________________________________________________________________
-v3.0: Now I integrated QOJ (another evening wasted)
-New features:
+| Command | Description |
+|---|---|
+| `/add_handle handle` | Register a new online judge handle. |
+| `/verify_handle` | Complete the handle verification process. |
+| `/delete_handle handle` | Delete a registered handle. |
+| `/show_handle_list` | Show all handles associated with your Discord account. |
 
-- /qojac_train_getproblem: Get a QOJAC problem. The problem's difficulty are from 0 to 10. -1 if that problem doesn't have a difficulty
+### Codeforces training
 
-- /start_crawling: Because qoj don't have a convenient api, and is protected by Cloudflare, I decided to crawl from relia.uk (a lone of qoj.ac without Cloudflare) instead! The crawling process will take several days if run continuously, so I decided to do it from time to time
-All other related features are updated!
+| Command | Description |
+|---|---|
+| `/train_getproblem` | Randomly select a Codeforces problem. |
+| `/train_giveup` | Give up your current problem. |
+| `/train_complete` | Verify that you've solved your current problem. |
+| `/current_problem` | Display your current training problem. |
 
-______________________________________________________________________________________________
-v4.0: Huge update: Finally I integrated sqlite3 into this!
-Now it's okay when the bot reset
+`/train_getproblem` supports the following parameters:
 
-- /load_backup is additive: A user exists in db but not exist in backup file won't be deleted.
-Also, it's compatible with old backup format!
-_____________________________________________________________________________________________
-Todo list:
-- Fix atcoder problem id parsing bug: it have an error with tenka1_2014_qualB_d
+- `min_rating`: Minimum problem rating.
+- `max_rating`: Maximum problem rating.
+- `hide_rating`: Whether to hide the problem's rating.
+- `minimum_id`: Minimum problem ID, useful for filtering out older problems.
 
-- Bug fix: If a user tries to verify a non-existent handle, it will have an error handling it (maybe, I haven't tested that yet)
+### AtCoder training
+
+| Command | Description |
+|---|---|
+| `/atcoder_train_getproblem` | Randomly select an AtCoder problem. |
+
+The general training commands, including `/current_problem`, `/train_giveup`, and `/train_complete`, also support AtCoder problems.
+
+**Note:** AtCoder completion is currently based on user confirmation because of API access limitations. The bot trusts users when they report that they've solved a problem.
+
+### QOJ training
+
+| Command | Description |
+|---|---|
+| `/qojac_train_getproblem` | Randomly select a QOJ problem. |
+| `/start_crawling` | Start crawling the QOJ problem database (admin only). |
+
+QOJ problem difficulties range from 0 to 10. Problems without a known difficulty are assigned a rating of -1.
+
+### Administration and data management
+
+| Command | Description |
+|---|---|
+| `/backup` | Back up user data. |
+| `/load_backup` | Restore user data from a backup. |
+| `/start_crawling` | Crawl QOJ problems (admin only). |
+
+---
+
+## Technical Overview
+
+### Database
+
+Starting from v4.0, KPSBot uses SQLite3 instead of relying entirely on in-memory data.
+
+This means that restarting the bot no longer wipes out registered accounts and training progress.
+
+### Codeforces API
+
+KPSBot relies on the Codeforces API to retrieve problem and submission information.
+
+To avoid unnecessary API requests, the problem database is cached and refreshed every 30 minutes.
+
+Codeforces API rate limitations can still make some operations relatively slow, especially when users have multiple registered handles.
+
+### AtCoder
+
+AtCoder integration uses a different completion mechanism from Codeforces because of API access limitations.
+
+### QOJ
+
+QOJ does not provide a convenient API for the information needed by KPSBot, and its website is protected by Cloudflare.
+
+Instead of accessing QOJ directly, KPSBot crawls problem information from [relia.uk](https://relia.uk/), a mirror of QOJ.ac.
+
+Crawling the entire problem database can take several days if performed continuously, so it is intended to be run periodically rather than on every request.
+
+---
+
+# Development History
+
+A small project that somehow kept growing.
+
+## v1.0 — The Beginning
+
+Basically, a bot that I decided to develop in my free time.
+
+It was initially made just to randomize Codeforces problems.
+
+### New features
+
+- Support multiple Codeforces handles for each Discord user.
+- Hide the current problem's rating.
+- `/hello`: Say hello to anyone!
+
+The `/hello` command was originally created just to test whether I could connect a bot to Discord properly. I was new to Discord bot development at the time, but decided to keep it anyway.
+
+### Known issues and limitations
+
+**1. No persistent storage**
+
+I developed this bot in a single morning, without much background knowledge. I didn't have time to learn fancy things such as SQLite.
+
+Consequently, restarting the bot would erase all data immediately.
+
+I partially addressed this using two admin-only commands:
+
+- `/backup`
+- `/load_backup`
+
+These commands could back up registered handles for all users. Everything else, including training progress, would still be lost.
+
+I could have backed that up too, but I was too lazy to implement it hehe.
+
+**2. Handle verification security issue**
+
+There was a security flaw in the handle verification process.
+
+If a user started verifying a handle but failed to complete verification, that handle could become permanently unavailable for registration by other users.
+
+This happened because I restricted each handle to being registered by only one user at a time.
+
+I knew how to fix it, but was too lazy to do so. The bot was only intended for my personal server, which had around 2–3 people anyway.
+
+**3. Slow API requests**
+
+Codeforces API requests are rate-limited to approximately one request every two seconds.
+
+The bot needs:
+- One API request to load all problems.
+- One API request for each registered handle to retrieve submissions.
+
+The problem database is cached for 30 minutes, so the first request can usually be avoided.
+
+However, with three handles, the process could still take at least six seconds, and potentially eight seconds if a fresh problem database was needed.
+
+Add some processing time, and the bot becomes painfully slow.
+
+But yeah, I didn't really care at that point.
+
+---
+
+## v2.0 — AtCoder Integration
+
+Another evening wasted!
+
+Integrated the bot with AtCoder.
+
+### New features
+
+- `/atcoder_train_getproblem`: Randomly select an AtCoder problem.
+
+### Updated features
+
+- `/current_problem`: Now supports AtCoder problems.
+- `/train_giveup`: Works with both Codeforces and AtCoder.
+- `/train_complete`: Since I couldn't get access to the AtCoder API needed for automatic verification, I decided to trust users when they report that they've solved a problem.
+- `/backup`: Now also backs up each user's AtCoder solved problem list.
+- `/load_backup`: Updated to support the new backup format.
+
+## v2.1 — Backup Organization
+
+Reorganized backup data into a separate subfolder to keep things neat.
+
+## v2.2 — Security Improvements
+
+Fixed several important security issues that had existed since v1.0.
+
+## v2.3 — Bug Fixes
+
+General bug fixes.
+
+---
+
+## v3.0 — QOJ Integration
+
+Another evening wasted!
+
+Integrated QOJ (QOJ.ac) into the bot.
+
+### New features
+
+- `/qojac_train_getproblem`: Randomly select a QOJ problem.
+- QOJ problem difficulty ranges from 0 to 10, with -1 indicating an unknown difficulty.
+- `/start_crawling`: Start crawling the QOJ problem database.
+
+### Why crawling?
+
+QOJ does not provide a convenient API for retrieving the information I need, and its website is protected by Cloudflare.
+
+I decided to crawl [relia.uk](https://relia.uk/), a QOJ mirror without Cloudflare protection, instead.
+
+Crawling the entire problem database can take several days if performed continuously, so I decided to run it periodically.
+
+All relevant training features were updated to support QOJ.
+
+---
+
+## v4.0 — SQLite Integration
+
+**A huge update!**
+
+Many more evening wasted!
+
+Finally integrated SQLite3 into the project.
+
+KPSBot can now survive bot restarts without losing its data.
+
+### New features and improvements
+
+- Replaced in-memory data storage with SQLite3.
+- User accounts and training progress now persist across restarts.
+- `/load_backup` is now additive.
+
+Previously, restoring a backup could potentially overwrite or remove existing data.
+
+Now, users who exist in the database but are absent from the backup file won't be deleted.
+
+- Backward compatibility with the old backup format.
+
+---
+
+# Roadmap / TODO
+
+Some things I still need to fix:
+
+- [ ] **AtCoder problem ID parsing bug:** There is a parsing error with `tenka1_2014_qualB_d`.
+- [ ] **Handle verification error handling:** Attempting to verify a non-existent handle may cause an error. This still needs proper testing.
+
+More features may come in future versions. Or maybe I'll just get lazy again.
+
+---
+
+*Developed for fun, competitive programming practice, and the occasional waste of an evening.*
