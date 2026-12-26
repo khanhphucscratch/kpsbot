@@ -1,4 +1,4 @@
-Dev note (current version: v3.0)
+Dev note (current version: v4.0)
 
 _________________________________________________________________________
 v1.0
@@ -12,7 +12,7 @@ New features (that I haven't seen in any other bot):
  - You could say Hello to anyone! (I coded that just to test if my bot can connect with Discord properly, because I'm new to this. But I decided to keep that anyway)
 Sus thing:
  - I made this in a single morning, with no background knowledge, so I didn't have time to
- learn fancy thing such as LiteSQL. So if I refresh my bot, all the data will be lost immediately
+ learn fancy thing such as sqlite. So if I refresh my bot, all the data will be lost immediately
 
  I combat this partially with /backup and /load_backup, two admin-only comment that will 
  backup handle lists for all users. Everything else (training progress, etc) is loss (I mean, I could backup that too, but I'm too lazy to implement that hehe)
@@ -68,12 +68,18 @@ v3.0: Now I integrated QOJ (another evening wasted)
 New features:
 
 - /qojac_train_getproblem: Get a QOJAC problem. The problem's difficulty are from 0 to 10. -1 if that problem doesn't have a difficulty
-- /start_crawling: Because qoj don't have a convenient api, and is protected by Cloudflare, I decided to crawl from relia.uk (a lone of qoj.ac without Cloudflare) instead! The crawling process will take several days if run continuously, so I decided to do it from time to time
 
+- /start_crawling: Because qoj don't have a convenient api, and is protected by Cloudflare, I decided to crawl from relia.uk (a lone of qoj.ac without Cloudflare) instead! The crawling process will take several days if run continuously, so I decided to do it from time to time
 All other related features are updated!
 
+______________________________________________________________________________________________
+v4.0: Huge update: Finally I integrated sqlite3 into this!
+Now it's okay when the bot reset
+
+- /load_backup is additive: A user exists in db but not exist in backup file won't be deleted.
+Also, it's compatible with old backup format!
 _____________________________________________________________________________________________
 Todo list:
 - Fix atcoder problem id parsing bug: it have an error with tenka1_2014_qualB_d
-- Integrate with database
+
 - Bug fix: If a user tries to verify a non-existent handle, it will have an error handling it (maybe, I haven't tested that yet)
