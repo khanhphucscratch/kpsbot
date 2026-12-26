@@ -19,11 +19,7 @@ class MyBot(discord.Client):
 bot = MyBot()
 
 #____________________________________This part is for Codeforces________________________
-codeforces_account = {}
-codeforces_verifying_account = {}
-existed_account = set()
-validating_account = {}
-current_training_status = {}
+import db_manager
 
 @bot.tree.command(
     name="hello",
@@ -43,34 +39,38 @@ account_lock = asyncio.Lock()
     description="Add a Codeforces handle"
 )
 async def add_handle(interaction: discord.Interaction, handle: str):
+    await interaction.response.defer()
     async with account_lock:
-        await interaction.response.defer()
         user_id = interaction.user.id
-        if user_id not in codeforces_account:
-            codeforces_account[user_id] = set()
-        if len(codeforces_account[user_id]) >= 3:
+        current_handle_list = db_manager.get_accounts(user_id)
+        if len(current_handle_list) >= 3:
             await interaction.followup.send("No more than 3 accounts for each user")
             return
-        curtime = time.time()
-        if codeforces_verifying_account.get(user_id) is not None:
-            ltime = codeforces_verifying_account[user_id][1]
-            last_handle = codeforces_verifying_account[user_id][0]
-            codeforces_verifying_account.pop(user_id, None)
-            if validating_account.get(last_handle) == ltime:
-                validating_account.pop(last_handle, None)
+        curtime = int(time.time())
+
+        curstate = db_manager.get_validating_account(user_id)
+        if curstate is not None:
+            ltime = curstate[1]
+            db_manager.remove_validating_record(user_id)
             if curtime > ltime + expired_time:
                 await interaction.followup.send("Last verification expired, verifying new account")
             else:
                 await interaction.followup.send("Be careful. You are verifying another account. This with nullify that process")
-        if handle in existed_account:
+        if db_manager.check_existed_handle(handle) is True:
             await interaction.followup.send("Registered handle, please choose another handle")
             return
-        if handle in validating_account and validating_account.get(handle) + expired_time > curtime:
-            await interaction.followup.send("This handle is being validated by someone else")
-            return
 
-        codeforces_verifying_account[user_id] = (handle, curtime)
-        validating_account[handle] = curtime
+        handle_history = db_manager.find_user_verifying_handle(handle)
+        if handle_history is not None:
+            ltime = handle_history[1]
+            last_user = handle_history[0]
+            if ltime + expired_time < curtime:
+                db_manager.remove_validating_record(last_user)
+            else:
+                await interaction.followup.send("This handle is being validated by someone else")
+                return
+
+        db_manager.add_validating_record(user_id, handle, curtime)
         msg = f"{handle}, you have 5 minutes to submit a compile error to this problem: https://codeforces.com/problemset/problem/4/A \nAfter that, use /handle_verify to complete verifying your handle"
         await interaction.followup.send(msg)
 
@@ -79,19 +79,19 @@ async def add_handle(interaction: discord.Interaction, handle: str):
     description="Verify a Codeforces handle"
 )
 async def verify_handle(interaction: discord.Interaction):
+    await interaction.response.defer()
     async with account_lock:
-        await interaction.response.defer()
 
         user = interaction.user
         user_id = interaction.user.id
-        if codeforces_verifying_account.get(user_id) is None:
+        curstate = db_manager.get_validating_account(user_id)
+        if curstate is None:
             await interaction.followup.send("You are verifying no handle. Use /add_handle first")
             return
-        handle, ltime = codeforces_verifying_account[user_id]
+        handle = curstate[0]
+        ltime = curstate[1]
         if time.time() > ltime + expired_time:
-            codeforces_verifying_account.pop(user_id, None)
-            if validating_account.get(handle) == ltime:
-                validating_account.pop(handle, None)
+            db_manager.remove_validating_record(user_id)
             await interaction.followup.send("Verification expired")
             return
         result = await codeforces.verifying_account(handle, ltime, ltime + expired_time)
@@ -99,13 +99,8 @@ async def verify_handle(interaction: discord.Interaction):
             await interaction.followup.send("Find no submission to verify " + handle)
             return
 
-        if user_id not in codeforces_account:
-            codeforces_account[user_id] = set()
-        codeforces_account[user_id].add(handle)
-        codeforces_verifying_account[user_id] = None
-        existed_account.add(handle)
-        validating_account.pop(handle, None)
-
+        db_manager.remove_validating_record(user_id)
+        db_manager.add_account(user_id, handle)
         msg = "Sucessfully added handle " + handle + " to " + str(user)
         await interaction.followup.send(msg)
 
@@ -117,14 +112,11 @@ async def verify_handle(interaction: discord.Interaction):
 async def delete_handle(interaction: discord.Interaction, handle: str):
     user = interaction.user
     user_id = interaction.user.id
-    if user_id not in codeforces_account:
+    current_handle_list = db_manager.get_accounts(user_id)
+    if handle not in current_handle_list:
         await interaction.response.send_message("Find no such registered handle")
         return
-    if handle not in codeforces_account[user_id]:
-        await interaction.response.send_message("Find no such registered handle")
-        return
-    codeforces_account[user_id].discard(handle)
-    existed_account.discard(handle)
+    db_manager.remove_account(user_id, handle)
     await interaction.response.send_message("Clear handle for user " + str(user))
 
 
@@ -135,11 +127,10 @@ async def delete_handle(interaction: discord.Interaction, handle: str):
 async def show_handle_list(interaction: discord.Interaction):
     user = interaction.user
     user_id = interaction.user.id
-    if user_id not in codeforces_account:
-        codeforces_account[user_id] = set()
+    current_handle_list = db_manager.get_accounts(user_id)
 
     msg = ""
-    for handle in codeforces_account[user_id]:
+    for handle in current_handle_list:
         msg += handle + " "
     await interaction.response.send_message("All handle of user " + str(user) + ": " + msg)
 
@@ -161,20 +152,19 @@ async def train_getproblem(interaction: discord.Interaction, min_rating: int, ma
     await interaction.response.defer()
     user_id = interaction.user.id
     user = interaction.user
-    if current_training_status.get(user_id) is not None:
+    current_status = db_manager.get_training_status(user_id)
+    if current_status is not None:
         await interaction.followup.send("You are training on a problem. Keep training, or use train_giveup / train_completed")
         return
 
-    if codeforces_account.get(user_id) is None:
-        codeforces_account[user_id] = set()
-    handle_list = codeforces_account[user_id]
+    handle_list = db_manager.get_accounts(user_id)
     recommended_problem = await codeforces.recommend_problems_for_user(handle_list, min_rating = min_rating, max_rating = max_rating, minimum_id = minimum_id)
     if len(recommended_problem) == 0:
         await interaction.followup.send("Found no problem")
         return
 
     chosen_problem = recommended_problem[0]
-    current_training_status[user_id] = Problem(oj = "codeforces", problem = chosen_problem)
+    db_manager.add_training_status(user_id, Problem(oj = "codeforces", problem = chosen_problem))
 
     await interaction.followup.send(f"{str(user)}, Found a problem for you! \nProblem link: {chosen_problem.url}, rating = {chosen_problem.rating if hide_rating == False else '?'}")
     return
@@ -187,18 +177,18 @@ async def train_getproblem(interaction: discord.Interaction, min_rating: int, ma
 async def train_giveup(interaction: discord.Interaction):
     await interaction.response.defer()
     user_id = interaction.user.id
-    if current_training_status.get(user_id) is None:
+    current_status = db_manager.get_training_status(user_id)
+    if current_status is None:
         await interaction.followup.send("Find no ongoing problem")
         return
 
-    problem = current_training_status[user_id].problem
-    msg = f"Give up on problem {str(problem)} \nrating: {problem.rating}" 
-    current_training_status[user_id] = None
+    user_id, oj, problem_id, problem_url, rating, problem_name, problem_signature = current_status
+    msg = f"Give up on problem {problem_name} \nrating: {rating}" 
+    db_manager.remove_training_status(user_id)
     await interaction.followup.send(msg)
     return
 
 #This is modified to work with Atcoder problems and QOJ problems
-oj_solved_problem = {}
 @bot.tree.command(
     name = "train_completed",
     description="Completed your current problem"
@@ -207,30 +197,33 @@ async def train_completed(interaction: discord.Interaction):
     await interaction.response.defer()
     user = interaction.user
     user_id = interaction.user.id
-    if current_training_status.get(user_id) is None:
+    current_status = db_manager.get_training_status(user_id)
+    if current_status is None:
         await interaction.followup.send("Find no ongoing problem")
         return
 
-    if current_training_status[user_id].oj == "codeforces":
-        problem = current_training_status[user_id].problem
-        problem_code = (problem.contestId, problem.index)
-        handle_list = codeforces_account[user_id]
+    user_id, oj, problem_id, problem_url, rating, problem_name, problem_signature = current_status
+    if oj == "codeforces":
+        def splitter(s):
+            p = 0
+            while p < len(s) and '0' <= s[p] <= '9':
+                p += 1
+            return s[:p], s[p:]
+        problem_code = splitter(problem_id)
+        handle_list = db_manager.get_accounts(user_id)
 
         result = await codeforces.check_if_accepted(handle_list, problem_code)
         if result == True:
-            msg = f"{user} got Accepted on problem: {str(problem)} \nrating: {problem.rating}"
-            current_training_status[user_id] = None
+            msg = f"{user} got Accepted on problem: {problem_url} \nrating: {rating}"
+            db_manager.remove_training_status(user_id)
             await interaction.followup.send(msg)
         else:
             await interaction.followup.send("Found no Accepted submission. Continue your training!")
         return
     else:
-        problem = current_training_status[user_id].problem
-        if oj_solved_problem.get(user_id) is None:
-            oj_solved_problem[user_id] = []
-        oj_solved_problem[user_id].append(problem.signature())
-        msg = f"{user} got Accepted on problem: {str(problem)} \nrating: {problem.rating}"
-        current_training_status[user_id] = None
+        db_manager.add_solved_problem(user_id, problem_signature)
+        msg = f"{user} got Accepted on problem: {problem_name} \nrating: {rating}"
+        db_manager.remove_training_status(user_id)
         await interaction.followup.send(msg)
 
 @bot.tree.command(
@@ -242,12 +235,13 @@ async def train_completed(interaction: discord.Interaction):
 async def current_problem(interaction: discord.Interaction):
     user = interaction.user
     user_id = interaction.user.id
-    if current_training_status.get(user_id) is None:
+    current_state = db_manager.get_training_status(user_id)
+    if current_state is None:
         await interaction.response.send_message("You are not currently solving a problem")
         return
 
-    problem = current_training_status.get(user_id)
-    await interaction.response.send_message("User " + str(user) + " is solving problem " + problem.problem.url)
+    user_id, oj, problem_id, problem_url, rating, problem_name, problem_signature = current_state
+    await interaction.response.send_message("User " + str(user) + " is solving problem " + problem_url)
     return
 
 
@@ -265,23 +259,22 @@ async def atcoder_train_getproblem(interaction: discord.Interaction, min_rating:
     await interaction.response.defer()
     user_id = interaction.user.id
     user = interaction.user
-    if current_training_status.get(user_id) is not None:
+    current_state = db_manager.get_training_status(user_id)
+    if current_state is not None:
         await interaction.followup.send("You are training on a problem. Keep training, or use train_giveup / train_completed")
         return
 
     exclude_type = re.split(r"[,\s]+", exclude)
     print(exclude_type)
-    if oj_solved_problem.get(user_id) is None:
-        oj_solved_problem[user_id] = []
 
-    solved_problem = oj_solved_problem[user_id]
+    solved_problem = db_manager.get_solved_list(user_id)
     problems = await atcoder.recommend_problems_for_user(min_rating = min_rating, max_rating = max_rating, exclude_type = exclude_type, solved_problem = solved_problem)
     if len(problems) == 0:
         await interaction.followup.send("Found no problem for user " + str(user))
         return
 
     chosen_problem = problems[0]
-    current_training_status[user_id] = Problem(oj = "atcoder", problem = chosen_problem)
+    db_manager.add_training_status(user_id, Problem(oj = "atcoder", problem = chosen_problem))
     await interaction.followup.send(f"{str(user)}, found a problem for you! \nProblem link: {chosen_problem.url}, rating = {chosen_problem.rating if hide_rating == False else '?'}")
     return
 
@@ -295,21 +288,19 @@ async def qojac_train_getproblem(interaction: discord.Interaction, min_rating: a
     await interaction.response.defer()
     user_id = interaction.user.id
     user = interaction.user
-    if current_training_status.get(user_id) is not None:
+    current_state = db_manager.get_training_status(user_id)
+    if current_state is not None:
         await interaction.followup.send("You are training on a problem. Keep training, or use train_giveup / train_completed")
         return
 
-    if oj_solved_problem.get(user_id) is None:
-        oj_solved_problem[user_id] = []
-
-    solved_problem = oj_solved_problem[user_id]
+    solved_problem = db_manager.get_solved_list(user_id)
     problems = await qojac.recommend_problems_for_user(min_rating = min_rating, max_rating = max_rating, solved_problem = solved_problem)
     if len(problems) == 0:
         await interaction.followup.send("Found no problem for user " + str(user))
         return
 
     chosen_problem = problems[0]
-    current_training_status[user_id] = Problem(oj = "qojac", problem = chosen_problem)
+    db_manager.add_training_status(user_id, Problem(oj = "qojac", problem = chosen_problem))
     await interaction.followup.send(f"{str(user)}, found a problem for you! \nProblem link: {chosen_problem.url}, rating = {chosen_problem.rating if hide_rating == False else '?'}")
     return
 
@@ -456,58 +447,72 @@ import os
     description="Backup the data. Admin only"
 )
 async def backup(interaction: discord.Interaction):
+    await interaction.response.defer()
     if not interaction.user.guild_permissions.administrator:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 "You don't have permission to use this command!",
                 ephemeral=True
             )
             return
     
     os.makedirs("backup_data", exist_ok=True)
-    with open(os.path.join("backup_data", "user_handle_list_codeforces.json"), "w") as f:
+    with open(os.path.join("backup_data", "user_handle_list_codeforces.json"), "w", encoding="utf-8") as f:
+        data = db_manager.get_backup_codeforces_handle()
+        actual_map = {}
+        for user_id, handle in data:
+            if user_id not in actual_map:
+                actual_map[user_id] = set()
+            actual_map[user_id].add(handle)
         json.dump(
-            {user_id: list(handles) for user_id, handles in codeforces_account.items()},
+            {user_id: list(handles) for user_id, handles in actual_map.items()},
             f,
             indent=4
         )
-    with open(os.path.join("backup_data", "solved_problem_oj.json"), "w") as f:
+    with open(os.path.join("backup_data", "solved_problem_oj.json"), "w", encoding="utf-8") as f:
+        data = db_manager.get_backup_solved_problem_list()
+        actual_map = {}
+        for user_id, problem_signature in data:
+            if user_id not in actual_map:
+                actual_map[user_id] = set()
+            actual_map[user_id].add(problem_signature)
         json.dump(
-            {user_id: list(problemId) for user_id, problemId in oj_solved_problem.items()},
+            {user_id: list(problem_signature) for user_id, problem_signature in actual_map.items()},
             f,
             indent=4
         )
-    await interaction.response.send_message("Backup finished")
+    await interaction.followup.send("Backup finished")
 
 @bot.tree.command(
     name="load_backup",
     description="Load all backup data. Admin only"
 )
 async def load_backup(interaction: discord.Interaction):
-    global codeforces_account, oj_solved_problem
+    await interaction.response.defer()
+    #Load_backup is additive
+    global oj_solved_problem
     if not interaction.user.guild_permissions.administrator:
-        await interaction.response.send_message(
+        await interaction.followup.send(
             "You don't have permission to use this command!",
             ephemeral=True
         )
         return
     with open(os.path.join("backup_data", "user_handle_list_codeforces.json"), "r") as f:
         raw_data = json.load(f)
-    codeforces_account = {
-        int(user_id): set(handles)
-        for user_id, handles in raw_data.items()
-    }
+    for user_id, handles in raw_data.items():
+        user_id = int(user_id)
+        handles = set(handles)
+        for handle in handles:
+            db_manager.add_account(user_id, handle)
+        
     with open(os.path.join("backup_data", "solved_problem_oj.json"), "r") as f:
         raw_data = json.load(f)
-    oj_solved_problem = {
-        int(user_id): list(problemId)
-        for user_id, problemId in raw_data.items()
-    }
-    existed_account.clear()
-    for id, handle_list in codeforces_account.items():
-        for handle in handle_list:
-            existed_account.add(handle)
+    for user_id, problem_signatures in raw_data.items():
+        user_id = int(user_id)
+        problem_signatures = set(problem_signatures)
+        for signature in problem_signatures:
+            db_manager.add_solved_problem(user_id, signature)
 
-    await interaction.response.send_message("Loaded all the data")
+    await interaction.followup.send("Loaded all the data")
 
 #___________________________Run__________________________________________________
 bot.run(TOKEN)
