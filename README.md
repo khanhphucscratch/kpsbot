@@ -14,21 +14,39 @@ Originally developed just for fun. Somehow, it became a much bigger project than
 
 ### Multi-account support
 
-- Register multiple handles for a single Discord user.
-- Supports multiple accounts on the same online judge.
+- Register multiple Codeforces handles for a single Discord user.
+- Supports multiple accounts on Codeforces
 - Handle verification to ensure users actually own their accounts.
 - Prevents the same handle from being registered by multiple users simultaneously.
 
 This is particularly useful for people with multiple competitive programming accounts (like me hehe).
 
-### Multiple online judges
+## Supported Online Judges
 
-KPSBot currently supports:
+KPSBot currently supports three online judges:
 
-- **Codeforces:** Random problem selection, submission verification, and rating-based filtering.
-- **AtCoder:** Random problem selection and training progress tracking.
-- **QOJ:** Problem selection using a locally crawled problem database.
+- **Codeforces:** Full integration, including account registration, handle verification, problem selection, and automatic submission verification.
+- **AtCoder:** Problem selection and training progress tracking. Problem completion relies on user confirmation because of API access limitations.
+- **QOJ:** Problem selection and training progress tracking, using a locally crawled problem database.
 
+**Important:** Account registration and verification are currently supported for Codeforces only. AtCoder and QOJ accounts cannot currently be linked to Discord users.
+
+## Account Management
+
+KPSBot allows users to register multiple Codeforces handles under a single Discord account.
+
+This is particularly useful for competitive programmers who maintain multiple accounts.
+
+Available commands:
+
+| Command | Description |
+|---|---|
+| `/add_handle` | Register a Codeforces handle. |
+| `/verify_handle` | Complete the handle verification process. |
+| `/delete_handle` | Remove a registered Codeforces handle. |
+| `/show_handle_list` | Display all Codeforces handles associated with your Discord account. |
+
+AtCoder and QOJ currently do not have account registration or verification functionality.
 ### Training features
 
 - Randomly select problems within a specified rating range.
@@ -65,7 +83,7 @@ Your training progress and registered accounts now survive bot restarts!
 
 | Command | Description |
 |---|---|
-| `/add_handle handle` | Register a new online judge handle. |
+| `/add_handle handle` | Register a new Codeforces handle. |
 | `/verify_handle` | Complete the handle verification process. |
 | `/delete_handle handle` | Delete a registered handle. |
 | `/show_handle_list` | Show all handles associated with your Discord account. |
