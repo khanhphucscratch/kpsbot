@@ -319,12 +319,19 @@ async def qojac_train_getproblem(interaction: discord.Interaction, min_rating: a
 import sqlite3, aiohttp
 from contextlib import closing
 is_crawling = False
+async def safe_discord_call(coro):
+    try:
+        return await coro
+    except Exception as e:
+        print(f"Discord communication failed: {e}")
+        return None
 @bot.tree.command(
     name="start_crawling",
     description="Crawl some QOJ problems (Admin only)"
 )
 async def start_crawling(interaction: discord.Interaction, max_id: int):
     global is_crawling
+    status_message = None
     try:
         if not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message(
@@ -345,11 +352,13 @@ async def start_crawling(interaction: discord.Interaction, max_id: int):
 
         #Actually fetching problems
         is_crawling = True
-        await interaction.response.defer()
-        await interaction.followup.send("Received command")
-        status_message = await interaction.channel.send(
-            "Start crawling problems..."
+        await safe_discord_call(interaction.response.defer())
+
+        await safe_discord_call(
+            interaction.followup.send("Received command")
         )
+
+        status_message = await interaction.channel.send("Start crawling problems...")
         with closing(sqlite3.connect("qojac.db")) as conn:
             with conn:
                 cursor = conn.cursor()
@@ -368,15 +377,21 @@ async def start_crawling(interaction: discord.Interaction, max_id: int):
                             #await asyncio.sleep(300)
                             continue
                         conn.commit()
-                        await status_message.edit(
-                            content=f"Crawled {iter+1} problems, "
-                                    f"just crawled problem id {result}"
+
+                        remem = status_message
+                        status_message = await safe_discord_call(
+                            status_message.edit(
+                                content=f"Crawled {iter+1} problems, "
+                                        f"just crawled problem id {result}"
+                            )
                         )
+                        if status_message is None:   
+                            status_message = remem
                         if result >= max_id:
                             break
-                        await asyncio.sleep(6)
+                        #await asyncio.sleep(6)
                         iter += 1
-                await status_message.edit(content="Crawled done / interrupted!")
+                await safe_discord_call(interaction.channel.send(content="Crawled done / interrupted!"))
     except Exception as e:
         print(f"Crawling failed: {e}")
         try:
@@ -419,10 +434,10 @@ async def fetch_problem_list(interaction: discord.Interaction, first_page: int, 
         for id in range(first_page, last_page + 1):
             num_problem += await qojac.fetch_one_page(id)
             await status_message.edit(
-                content=f"Fetched {id}/{last_page}, pages, "
+                content=f"Fetched {id-first_page+1}/{last_page-first_page+1} pages, "
                         f"with a total of {num_problem} problems"
             )
-        await status_message.edit(content="List crawling done / interrupted!")
+        await status_message.channel.send(content="List crawling done / interrupted!")
 
         
     except Exception as e:
