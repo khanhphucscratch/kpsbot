@@ -165,8 +165,10 @@ async def train_getproblem(interaction: discord.Interaction, min_rating: int, ma
 
     chosen_problem = recommended_problem[0]
     db_manager.add_training_status(user_id, Problem(oj = "codeforces", problem = chosen_problem))
-
     await interaction.followup.send(f"{str(user)}, Found a problem for you! \nProblem link: {chosen_problem.url}, rating = {chosen_problem.rating if hide_rating == False else '?'}")
+
+    db_manager.add_a_new_user(user_id)
+    db_manager.add_a_global_counter("Number of Codeforces problems generated", 1)
     return
 @bot.tree.command(
     name = "train_giveup",
@@ -186,6 +188,7 @@ async def train_giveup(interaction: discord.Interaction):
     msg = f"Give up on problem {problem_name} \nrating: {rating}" 
     db_manager.remove_training_status(user_id)
     await interaction.followup.send(msg)
+    db_manager.add_a_global_counter("Number of problems skipped", 1)
     return
 
 #This is modified to work with Atcoder problems and QOJ problems
@@ -217,6 +220,8 @@ async def train_completed(interaction: discord.Interaction):
             msg = f"{user} got Accepted on problem: {problem_url} \nrating: {rating}"
             db_manager.remove_training_status(user_id)
             await interaction.followup.send(msg)
+            db_manager.add_a_global_counter("Number of Codeforces problems solved", 1)
+            db_manager.add_a_global_counter("Number of problems solved", 1)
         else:
             await interaction.followup.send("Found no Accepted submission. Continue your training!")
         return
@@ -225,6 +230,7 @@ async def train_completed(interaction: discord.Interaction):
         msg = f"{user} got Accepted on problem: {problem_name} \nrating: {rating}"
         db_manager.remove_training_status(user_id)
         await interaction.followup.send(msg)
+        db_manager.add_a_global_counter("Number of problems solved", 1)
 
 @bot.tree.command(
     name = "current_problem",
@@ -276,6 +282,7 @@ async def atcoder_train_getproblem(interaction: discord.Interaction, min_rating:
     chosen_problem = problems[0]
     db_manager.add_training_status(user_id, Problem(oj = "atcoder", problem = chosen_problem))
     await interaction.followup.send(f"{str(user)}, found a problem for you! \nProblem link: {chosen_problem.url}, rating = {chosen_problem.rating if hide_rating == False else '?'}")
+    db_manager.add_a_global_counter("Number of Atcoder problems generated", 1)
     return
 
 #__________________________This part is for QOJ_______________________________
@@ -302,6 +309,7 @@ async def qojac_train_getproblem(interaction: discord.Interaction, min_rating: a
     chosen_problem = problems[0]
     db_manager.add_training_status(user_id, Problem(oj = "qojac", problem = chosen_problem))
     await interaction.followup.send(f"{str(user)}, found a problem for you! \nProblem link: {chosen_problem.url}, rating = {chosen_problem.rating if hide_rating == False else '?'}")
+    db_manager.add_a_global_counter("Number of QOJ problems generated", 1)
     return
 
 #__________________________QOJ problem fetching_____________________________
@@ -514,5 +522,17 @@ async def load_backup(interaction: discord.Interaction):
 
     await interaction.followup.send("Loaded all the data")
 
+#______________________________________Print out all the data_________________________________
+@bot.tree.command(
+    name="general_info",
+    description="All general info. Just for fun"
+)
+async def general_info(interaction: discord.Interaction):
+    data = db_manager.log_all_information()
+    msg = ""
+    for name, value in data:
+        msg += f"{name}: {value}\n"
+    await interaction.response.send_message(msg)
+    return
 #___________________________Run__________________________________________________
 bot.run(TOKEN)

@@ -36,6 +36,15 @@ def init():
         PRIMARY KEY (user_id, problem_signature)
     )
     """)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS global_variables(
+        variable_name TEXT PRIMARY KEY,
+        value INTEGER
+    )""")
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS user_list(
+        user_id INTEGER PRIMARY KEY
+    )""")
     conn.commit()
 init()
 
@@ -157,3 +166,34 @@ def add_solved_problem(user_id, problem_signature):
 def get_backup_solved_problem_list():
     cursor.execute("""SELECT * FROM oj_solved_problems""")
     return cursor.fetchall()
+
+#______________________________________________Some random tracker__________________________________
+def add_a_global_counter(name, addval):
+    cursor.execute("""SELECT value FROM global_variables
+                    WHERE variable_name = ?""", (name, ))
+    result = cursor.fetchone()
+    if result is not None:
+        addval += result[0]
+
+    cursor.execute("""INSERT OR REPLACE INTO global_variables
+                    (variable_name, value)
+                    VALUES (?, ?)""", (name, addval))
+    conn.commit()
+
+def add_a_new_user(user_id):
+    cursor.execute("""INSERT OR IGNORE INTO user_list
+                    (user_id)
+                    VALUES (?)""", (user_id, ))
+    conn.commit()
+
+def log_all_information():
+    data = []
+    #Number of users:
+    cursor.execute("""SELECT COUNT(*) FROM user_list""")
+    data.append(("Number of users", cursor.fetchone()[0]))
+    #All other global variables
+    cursor.execute("""SELECT * FROM global_variables""")
+    add = cursor.fetchall()
+    for i in add:
+        data.append(i)
+    return data
