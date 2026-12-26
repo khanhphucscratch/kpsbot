@@ -117,7 +117,7 @@ async def delete_handle(interaction: discord.Interaction, handle: str):
         await interaction.response.send_message("Find no such registered handle")
         return
     db_manager.remove_account(user_id, handle)
-    await interaction.response.send_message("Clear handle for user " + str(user))
+    await interaction.response.send_message(f"Deleted handle {handle} for user {str(user)}")
 
 
 @bot.tree.command(
