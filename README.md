@@ -130,7 +130,7 @@ QOJ problem difficulties range from 0 to 10. Problems without a known difficulty
 |---|---|
 | `/backup` | Back up user data. |
 | `/load_backup` | Restore user data from a backup. |
-
+| `/general_info` | Some global info about the bot (just for fun) |
 ---
 
 ## Technical Overview
