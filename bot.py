@@ -1,5 +1,5 @@
 import os
-import discord
+import discord, sqlite3
 from discord import app_commands
 from dotenv import load_dotenv
 
@@ -36,10 +36,8 @@ import json
 
 #Account manager
 expired_time = 300
-import asyncio
+import asyncio, time, codeforces
 account_lock = asyncio.Lock()
-import time
-import codeforces
 @bot.tree.command(
     name="add_handle",
     description="Add a Codeforces handle"
@@ -316,7 +314,7 @@ async def qojac_train_getproblem(interaction: discord.Interaction, min_rating: a
     return
 
 #__________________________QOJ problem fetching_____________________________
-import sqlite3, aiohttp
+import aiohttp
 from contextlib import closing
 is_crawling = False
 async def safe_discord_call(coro):
