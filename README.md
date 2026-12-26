@@ -120,7 +120,7 @@ The general training commands, including `/current_problem`, `/train_giveup`, an
 |---|---|
 | `/qojac_train_getproblem` | Randomly select a QOJ problem. |
 | `/start_crawling` | Start crawling the QOJ problem database (admin only). |
-| `/fetch_problem_list` | Specify all pages that you will crawl on the web. This is made to avoid loading non existant problems (admin only). |
+| `/fetch_problem_list` | Specify all pages that you will crawl on the web. This is made to avoid loading non existent problems (admin only). |
 
 QOJ problem difficulties range from 0 to 10. Problems without a known difficulty are assigned a rating of -1.
 
