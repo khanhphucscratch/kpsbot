@@ -287,7 +287,7 @@ All relevant training features were updated to support QOJ.
 
 **A huge update!**
 
-Many more evening wasted!
+Many more evenings wasted!
 
 Finally integrated SQLite3 into the project.
 
