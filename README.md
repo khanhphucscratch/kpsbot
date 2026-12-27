@@ -312,7 +312,6 @@ Now, users who exist in the database but are absent from the backup file won't b
 Some things I still need to fix:
 
 - [ ] **AtCoder problem ID parsing bug:** There is a parsing error with `tenka1_2014_qualB_d`.
-- [ ] **Handle verification error handling:** Attempting to verify a non-existent handle may cause an error. This still needs proper testing.
 
 More features may come in future versions. Or maybe I'll just get lazy again.
 
