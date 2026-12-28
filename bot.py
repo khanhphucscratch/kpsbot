@@ -599,7 +599,7 @@ async def create_leaderboard(user_id, data):
     medals = ["🥇", "🥈", "🥉"]
 
     lines = [
-        f"{'RANK':<6} {'USER':<20} {'SOLVED':>8}",
+        f"{'RANK':<6} | {'USER':<20} | {'SOLVED':>8}",
         "-" * 36
     ]
 
@@ -611,7 +611,7 @@ async def create_leaderboard(user_id, data):
         )
 
         lines.append(
-            f"`{rank_display:<4}` <@{uid}> — `{solved}` solved"
+            f"{rank_display:<4} <@{uid}> — {solved} solved"
         )
 
     embed.add_field(
