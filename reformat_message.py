@@ -42,7 +42,7 @@ async def create_leaderboard(user_id, data):
             i for i, (uid, _) in enumerate(data) if uid == user_id
         )]
 
-        below = sum(1 for uid, count in data if count >= solved)
+        below = sum(1 for uid, count in data if count < solved)
         percentile = below / total * 100
 
         embed.add_field(
