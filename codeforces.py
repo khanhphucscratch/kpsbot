@@ -166,4 +166,4 @@ async def check_if_accepted(handle_list, problem):
 
 
 
-print(asyncio.run(check_if_accepted(["LovelyStar", "kodomo_tachim"], (2070, "F"))))
+#print(asyncio.run(check_if_accepted(["LovelyStar", "kodomo_tachim"], (2070, "F"))))

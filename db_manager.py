@@ -43,7 +43,8 @@ def init():
     )""")
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS user_list(
-        user_id INTEGER PRIMARY KEY
+        user_id INTEGER PRIMARY KEY,
+        num_solved_problem INTEGER
     )""")
     conn.commit()
 init()
@@ -182,9 +183,21 @@ def add_a_global_counter(name, addval):
 
 def add_a_new_user(user_id):
     cursor.execute("""INSERT OR IGNORE INTO user_list
-                    (user_id)
-                    VALUES (?)""", (user_id, ))
+                    (user_id, num_solved_problem)
+                    VALUES (?, ?)""", (user_id, 0))
     conn.commit()
+
+def add_one_to_user_solved_problem(user_id):
+    cursor.execute("""SELECT num_solved_problem FROM user_list WHERE user_id = ?""", (user_id, ))
+    result = cursor.fetchone()[0]
+    cursor.execute("""INSERT OR REPLACE INTO user_list
+                        (user_id, num_solved_problem)
+                        VALUES (?, ?)""", (user_id, result + 1))
+    conn.commit()
+
+def get_user_ranklist():
+    cursor.execute("""SELECT * FROM user_list ORDER BY num_solved_problem DESC""")
+    return cursor.fetchall()
 
 def log_all_information():
     data = []

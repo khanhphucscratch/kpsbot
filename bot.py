@@ -222,6 +222,7 @@ async def train_completed(interaction: discord.Interaction):
             await interaction.followup.send(msg)
             db_manager.add_a_global_counter("Number of Codeforces problems solved", 1)
             db_manager.add_a_global_counter("Number of problems solved", 1)
+            db_manager.add_one_to_user_solved_problem(user_id)
         else:
             await interaction.followup.send("Found no Accepted submission. Continue your training!")
         return
@@ -231,6 +232,7 @@ async def train_completed(interaction: discord.Interaction):
         db_manager.remove_training_status(user_id)
         await interaction.followup.send(msg)
         db_manager.add_a_global_counter("Number of problems solved", 1)
+        db_manager.add_one_to_user_solved_problem(user_id)
 
 @bot.tree.command(
     name = "current_problem",
@@ -283,6 +285,7 @@ async def atcoder_train_getproblem(interaction: discord.Interaction, min_rating:
     db_manager.add_training_status(user_id, Problem(oj = "atcoder", problem = chosen_problem))
     await interaction.followup.send(f"{str(user)}, found a problem for you! \nProblem link: {chosen_problem.url}, rating = {chosen_problem.rating if hide_rating == False else '?'}")
     db_manager.add_a_global_counter("Number of Atcoder problems generated", 1)
+    db_manager.add_a_new_user(user_id)
     return
 
 #__________________________This part is for QOJ_______________________________
@@ -310,6 +313,7 @@ async def qojac_train_getproblem(interaction: discord.Interaction, min_rating: a
     db_manager.add_training_status(user_id, Problem(oj = "qojac", problem = chosen_problem))
     await interaction.followup.send(f"{str(user)}, found a problem for you! \nProblem link: {chosen_problem.url}, rating = {chosen_problem.rating if hide_rating == False else '?'}")
     db_manager.add_a_global_counter("Number of QOJ problems generated", 1)
+    db_manager.add_a_new_user(user_id)
     return
 
 #__________________________QOJ problem fetching_____________________________
@@ -522,7 +526,7 @@ async def load_backup(interaction: discord.Interaction):
 
     await interaction.followup.send("Loaded all the data")
 
-#______________________________________Print out all the data_________________________________
+#______________________________________Some data just for fun_________________________________
 @bot.tree.command(
     name="general_info",
     description="All general info. Just for fun"
@@ -533,6 +537,105 @@ async def general_info(interaction: discord.Interaction):
     for name, value in data:
         msg += f"{name}: {value}\n"
     await interaction.response.send_message(msg)
+    return
+
+#This part is coded by ChatGPT. I'm super bad at designing something, so I decided to prompt LLM. This is a rare exception
+async def create_leaderboard(user_id, data):
+    """
+    data: list of (user_id, solved_count)
+    Assumption: data is sorted by solved_count descending.
+    """
+
+    if not data:
+        return discord.Embed(
+            title="🏆 Problem Solving Leaderboard",
+            description="No data yet!",
+            color=discord.Color.gold()
+        )
+
+    total = len(data)
+
+    # Calculate competition rankings
+    rank_idx = []
+    current_rank = 1
+
+    for i in range(total):
+        if i > 0 and data[i-1][1] != data[i][1]:
+            current_rank = i + 1
+
+        rank_idx.append(current_rank)
+
+    # Find user's statistics
+    user_data = next(
+        ((uid, solved) for uid, solved in data if uid == user_id),
+        None
+    )
+
+    embed = discord.Embed(
+        title="🏆 Problem Solving Leaderboard",
+        color=discord.Color.gold()
+    )
+
+    if user_data is not None:
+        solved = user_data[1]
+        rank = rank_idx[next(
+            i for i, (uid, _) in enumerate(data) if uid == user_id
+        )]
+
+        below = sum(1 for uid, count in data if count >= solved)
+        percentile = below / total * 100
+
+        embed.add_field(
+            name="📊 Your Statistics",
+            value=(
+                f"**Current rank:** #{rank}\n"
+                f"**Problems solved:** {solved}\n"
+                f"**Percentile:** {percentile:.1f}%"
+            ),
+            inline=False
+        )
+
+    # Top 10 leaderboard
+    medals = ["🥇", "🥈", "🥉"]
+
+    lines = [
+        f"{'RANK':<6} {'USER':<20} {'SOLVED':>8}",
+        "-" * 36
+    ]
+
+    for i, (uid, solved) in enumerate(data[:10]):
+        rank_display = (
+            medals[rank_idx[i] - 1]
+            if rank_idx[i] <= 3
+            else f"#{rank_idx[i]}"
+        )
+
+        lines.append(
+            f"`{rank_display:<4}` <@{uid}> — `{solved}` solved"
+        )
+
+    embed.add_field(
+        name="🏅 Top 10",
+        value="\n".join(lines),
+        inline=False
+    )
+
+    embed.set_footer(
+        text=f"{total} participants | Keep climbing! 🚀"
+    )
+
+    return embed
+#Now back to my actual code
+@bot.tree.command(
+    name="show_ranklist",
+    description="Show ranklist"
+)
+async def show_ranklist(interaction: discord.Interaction):
+    await interaction.response.defer()
+    user_id = interaction.user.id
+    data = db_manager.get_user_ranklist()
+    msg = await create_leaderboard(user_id, data)
+    await interaction.followup.send(embed=msg, allowed_mentions=discord.AllowedMentions.none())
     return
 #___________________________Run__________________________________________________
 bot.run(TOKEN)
