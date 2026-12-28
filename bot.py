@@ -512,6 +512,7 @@ async def load_backup(interaction: discord.Interaction):
         raw_data = json.load(f)
     for user_id, handles in raw_data.items():
         user_id = int(user_id)
+        db_manager.add_a_new_user(user_id)
         handles = set(handles)
         for handle in handles:
             db_manager.add_account(user_id, handle)
