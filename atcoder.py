@@ -83,6 +83,9 @@ async def recommend_problems_for_user(min_rating, max_rating, exclude_type, solv
         if problem.signature() in solved_problem:
             continue
         available_problem.append(problem)
+
+    if len(available_problem) < num_problem:
+        return available_problem
     recommended_problems = random.sample(available_problem, k = num_problem)
     return recommended_problems
     
