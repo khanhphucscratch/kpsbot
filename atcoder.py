@@ -40,17 +40,21 @@ async def fetch_all_problems():
 
     cached_problems.clear()
     def extract_contest_id(name):
-        p = 0
-        while p < len(name) and name[p] != '_':
-            p += 1
+        p = len(name)-1
+        while p >= 0 and name[p] != '_':
+            p -= 1
 
-        assert p < len(name), "Wtf is this problemId"
+        assert p >= 0, "Wtf is this problemId"
         p2 = p - 1
         while p2 > 0 and name[p2] >= '0' and name[p2] <= '9':
             p2 -= 1
         p2 += 1
-        assert p2 > 0, "Wtf is this problemId"
-        return name[0:p], name[0:p2]
+        
+        contest_id = list(name[0:p].lower())
+        for i in range(len(contest_id)):
+            if contest_id[i] == '_':
+                contest_id[i] = '-'
+        return "".join(contest_id), name[0:p2]
             
     for problemId, problem in data.items():
         contestId, problemType = extract_contest_id(problemId)
