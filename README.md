@@ -312,7 +312,7 @@ Now, users who exist in the database but are absent from the backup file won't b
 
 Some things I still need to fix:
 
-- [ ] **AtCoder problem ID parsing bug:** There is a parsing error with `tenka1_2012_7`. (fixed on 29/12/2026)
+- [ ] **AtCoder problem ID parsing bug:** There is a parsing error with `tenka1_2012_7`
 
 More features may come in future versions. Or maybe I'll just get lazy again.
 
