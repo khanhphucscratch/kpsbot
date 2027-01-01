@@ -157,6 +157,9 @@ async def recommend_problems_for_user(handle_list, min_rating, max_rating, minim
     return recommended_problems
 
 async def check_if_accepted(handle_list, problem):
+    print(problem)
+    actual_problem = (int(problem[0]), problem[1])
+    problem = actual_problem
     #problem = (contestId, index)
     for handle in handle_list:
         problems = await get_accepted_problem_from_user(handle)
